@@ -1,0 +1,16 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title System Context Diagram - Gym Tracker
+
+Person(owner, "Owner (Single User)", "Tracks workouts, exercises, training programs, and strength progress from mobile (in the gym) and desktop.")
+
+System(gym_tracker, "Gym Tracker", "Private, mobile-first personal gym tracking web application hosted on AWS Amplify Gen 3 in ap-southeast-2 (Sydney).")
+
+System_Ext(google_oauth, "Google Identity (OAuth 2.0 / OIDC)", "Authenticates the owner using minimal scopes (openid, email, profile) with phishing-resistant MFA / Passkeys.")
+
+Rel(owner, gym_tracker, "Logs workouts, manages programs, views analytics", "HTTPS (Mobile & Desktop Browser)")
+Rel(gym_tracker, google_oauth, "Delegates user sign-in and verifies identity (Planned)", "OIDC / OAuth 2.0 over HTTPS")
+
+SHOW_LEGEND()
+@enduml
