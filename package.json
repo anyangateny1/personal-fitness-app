@@ -18,6 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:blind": "node tools/tdd/test-blind.mjs unit",
+    "test:blind:e2e": "node tools/tdd/test-blind.mjs e2e",
     "prepare": "husky"
   },
   "lint-staged": {

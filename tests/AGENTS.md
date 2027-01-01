@@ -24,3 +24,36 @@ Scoped guidance for AI coding agents working on automated tests under `tests/`.
 - **Never weaken tests to hide regressions**: Do not relax or delete existing assertions merely to
   make failing code pass without explicit user approval.
 - **Use Australian English only**: Keep test descriptions and comments in Australian English.
+
+## 3. Red/Green TDD Guard Workflow
+
+To stop Implementer agents from reading or editing tests during implementation—without Docker or a
+custom CLI—Gym Tracker uses a lightweight Antigravity `PreToolUse` (`force_ask`) hook plus a blinded
+test script (`npm run test:blind`) (see [ADR 002](../docs/decisions/002-locked-tdd-guard.md)).
+
+- **One-time install**: Run `node tools/tdd/guard-hook.mjs --install` from the repo root. Any agent
+  attempt to read/edit `tests/`, modify test configs, or run raw `npm test` will prompt you in
+  Antigravity (**Allow** for Test-Author, **Deny** for Implementer).
+- **Test-Author (`tdd-author` skill)**: Writes descriptive Australian-English tests in `tests/unit/`
+  and `tests/e2e/` against `docs/specs/` and `src/` stubs, and verifies RED with `npm test`.
+- **Implementer (`tdd-implement` skill)**: Works in a **fresh chat**, edits `src/` only, and loops
+  on `npm run test:blind` (and `npm run test:blind:e2e`), which runs without prompts and prints only
+  pass/fail counts and test titles (no code frames or assertion diffs).
+
+### Tiny Worked Example (`one-rm-calculator`)
+
+```bash
+# 0. One-time setup (installs Antigravity force_ask hook in ~/.gemini/config/hooks.json)
+node tools/tdd/guard-hook.mjs --install
+
+# 1. Spec & stubs (normal chat): add docs/specs/one-rm-calculator.md +
+#    src/features/analytics/one-rm.ts exporting calculateOneRepMax() throwing NotImplementedError.
+
+# 2. Test-Author chat: "Act as test author for one-rm-calculator"
+#    Writes tests/unit/one-rm.test.ts and verifies RED via `npm test` (you click Allow).
+
+# 3. Open a NEW chat for the Implementer: "Implement one-rm-calculator"
+#    Implementer edits src/features/analytics/one-rm.ts and loops until GREEN:
+npm run test:blind
+#    (If it ever tries to read/edit tests/ or run raw `npm test`, Antigravity prompts -> click Deny.)
+```
