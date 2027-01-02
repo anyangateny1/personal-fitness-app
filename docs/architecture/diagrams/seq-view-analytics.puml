@@ -1,0 +1,20 @@
+@startuml seq-view-analytics
+!include <C4/C4_Sequence>
+
+title Sequence - View Strength Analytics & PRs
+
+autonumber
+
+Person(owner, "Owner")
+Container(web_app, "Web Application", "Next.js, React")
+Container(data_api, "Data API", "PostgREST API")
+ContainerDb(database, "Database", "PostgreSQL 17")
+
+Rel(owner, web_app, "Open analytics view")
+Rel(web_app, data_api, "Fetch workout history & muscle map", "HTTPS")
+Rel(data_api, database, "Query sets & exercises (RLS)", "PostgreSQL")
+Rel(database, data_api, "Owner-scoped rows")
+Rel(data_api, web_app, "JSON payload")
+Rel(web_app, web_app, "Validate (Zod) & compute 1RM, PRs, volume")
+Rel(web_app, owner, "Render trends & volume charts")
+@enduml

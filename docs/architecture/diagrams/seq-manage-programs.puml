@@ -1,0 +1,20 @@
+@startuml seq-manage-programs
+!include <C4/C4_Sequence>
+
+title Sequence - Manage Exercises & Programs
+
+autonumber
+
+Person(owner, "Owner")
+Container(web_app, "Web Application", "Next.js, React")
+Container(data_api, "Data API", "PostgREST API")
+ContainerDb(database, "Database", "PostgreSQL 17")
+
+Rel(owner, web_app, "Create or edit exercise / program")
+Rel(web_app, web_app, "Validate input (Zod)")
+Rel(web_app, data_api, "Upsert exercise or template", "HTTPS")
+Rel(data_api, database, "Write template tables only (RLS)", "PostgreSQL")
+Rel(database, data_api, "Saved record")
+Rel(data_api, web_app, "Return updated template")
+Rel(web_app, owner, "Render updated library")
+@enduml

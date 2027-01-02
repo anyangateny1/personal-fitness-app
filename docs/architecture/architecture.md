@@ -24,18 +24,23 @@ The current foundation and planned AWS Amplify Gen 3 target architecture are mod
 diagrams under `docs/architecture/diagrams/`:
 
 - **Level 1 — System Context**: [c4-context.puml](./diagrams/c4-context.puml) — Owner interacting
-  with Gym Tracker and Google Identity (OIDC).
-- **Level 2 — Containers**: [c4-container.puml](./diagrams/c4-container.puml) — Next.js App Router
-  on Amplify Hosting (Node.js 24), Managed Better Auth, PostgREST-compatible Data API, and Managed
-  Serverless PostgreSQL 17 in `ap-southeast-2`.
-- **Level 3 — Frontend Components**:
-  [c4-component-frontend.puml](./diagrams/c4-component-frontend.puml) — Next.js App Router,
-  UI/Layout system, isolated feature modules (`workouts`, `exercises`, `programs`, `analytics`), and
-  shared utilities.
-- **Dynamic / Sequence Flow**:
-  [seq-auth-and-data-access.puml](./diagrams/seq-auth-and-data-access.puml) — Planned single-user
-  Google OAuth authentication flow through Managed Better Auth and PostgreSQL 17 RLS-enforced data
-  access.
+  with Gym Tracker and Google Identity.
+- **Level 2 — Containers**: [c4-container.puml](./diagrams/c4-container.puml) — Web Application
+  (Next.js), Auth Service (Managed Better Auth), Data API (PostgREST), and Database (PostgreSQL 17)
+  inside the Gym Tracker boundary.
+- **Level 3 — Web Application Components**:
+  [c4-component-web-app.puml](./diagrams/c4-component-web-app.puml) — App Shell & Routes, Auth
+  Module, vertical domain features (`Workouts`, `Programs`, `Exercises`, `Analytics`), and thin
+  `Data Client` inside the Web Application container.
+- **Dynamic / Sequence Flows (Container Level)**:
+  - [seq-sign-in.puml](./diagrams/seq-sign-in.puml) — Single-user Google OAuth sign-in, allowlist
+    check, and session persistence.
+  - [seq-log-workout.puml](./diagrams/seq-log-workout.puml) — Active workout logging, per-set
+    persistence, and session completion with progression targets.
+  - [seq-manage-programs.puml](./diagrams/seq-manage-programs.puml) — Authoring exercises and
+    program templates without altering historical workout logs.
+  - [seq-view-analytics.puml](./diagrams/seq-view-analytics.puml) — RLS-scoped workout history read
+    and pure domain calculations (1RM, PRs, muscle-group volume).
 
 ## 3. Frontend Architecture
 

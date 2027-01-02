@@ -1,0 +1,39 @@
+@startuml c4-component-web-app
+!include <C4/C4_Component>
+
+title Component Diagram - Web Application
+
+Person(owner, "Owner", "Single user")
+
+Container_Boundary(web_app, "Web Application") {
+    Component(app_shell, "App Shell & Routes", "Next.js App Router", "Routing, layout, and navigation")
+    Component(auth_module, "Auth Module", "TypeScript", "Sign-in UI and route guards")
+    Component(workouts, "Workouts", "Feature module", "Session logging, sets, rest timer")
+    Component(programs, "Programs", "Feature module", "Templates and progression rules")
+    Component(exercises, "Exercises", "Feature module", "Exercise catalogue and muscle map")
+    Component(analytics, "Analytics", "Feature module", "1RM, PRs, and weekly volume")
+    Component(data_client, "Data Client", "TypeScript, Zod", "Typed API wrapper and validation")
+}
+
+Container(auth_service, "Auth Service", "Managed Better Auth", "Google sign-in and sessions")
+Container(data_api, "Data API", "PostgREST API", "RLS-scoped data access")
+
+Rel(owner, app_shell, "Uses", "HTTPS")
+
+Rel(app_shell, auth_module, "Guards routes via")
+Rel(app_shell, workouts, "Composes")
+Rel(app_shell, programs, "Composes")
+Rel(app_shell, exercises, "Composes")
+Rel(app_shell, analytics, "Composes")
+
+Rel_R(workouts, programs, "Applies progression via")
+
+Rel(workouts, data_client, "Persists via")
+Rel(programs, data_client, "Persists via")
+Rel(exercises, data_client, "Persists via")
+Rel(analytics, data_client, "Queries via")
+
+Rel(data_client, auth_module, "Gets session from")
+Rel(auth_module, auth_service, "Authenticates via", "HTTPS")
+Rel(data_client, data_api, "Calls", "HTTPS")
+@enduml
