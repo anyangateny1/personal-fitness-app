@@ -158,7 +158,9 @@ docs/
 
 - **Architecture, C4 diagrams, ERDs & database portability**: Read
   [docs/architecture/AGENTS.md](docs/architecture/AGENTS.md).
-- **Testing standards & verification**: Read [tests/AGENTS.md](tests/AGENTS.md).
+- **Testing standards, locked Red/Green TDD guard & verification**: Read
+  [tests/AGENTS.md](tests/AGENTS.md) and
+  [docs/decisions/002-locked-tdd-guard.md](docs/decisions/002-locked-tdd-guard.md).
 
 ## 7. Security Requirements
 
