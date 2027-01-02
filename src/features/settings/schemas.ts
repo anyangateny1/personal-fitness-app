@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { NotImplementedError } from "@/lib/errors";
 import type { Tables, TablesInsert } from "@/types/db.types";
 
 export const WEIGHT_UNITS = ["kg", "lb"] as const;
@@ -63,8 +62,13 @@ export type UserPreferenceInsertRow = TablesInsert<"user_preference">;
 export function mapRowToUserPreferences(
   row: z.infer<typeof userPreferenceRowSchema>,
 ): UserPreferences {
-  void row;
-  throw new NotImplementedError("mapRowToUserPreferences");
+  return {
+    weightUnit: row.weight_unit,
+    distanceUnit: row.distance_unit,
+    effortScale: row.effort_scale,
+    defaultRestSeconds: row.default_rest_seconds,
+    barbellWeightKg: Number(row.barbell_weight_kg),
+  };
 }
 
 /**
@@ -74,7 +78,15 @@ export function mapPreferencesToInsertRow(
   userId: string,
   input: UpdateUserPreferencesInput,
 ): UserPreferenceInsertRow {
-  void userId;
-  void input;
-  throw new NotImplementedError("mapPreferencesToInsertRow");
+  const validatedUserId = z.string().trim().min(1).parse(userId);
+  const validatedInput = updateUserPreferencesInputSchema.parse(input);
+
+  return {
+    user_id: validatedUserId,
+    weight_unit: validatedInput.weightUnit,
+    distance_unit: validatedInput.distanceUnit,
+    effort_scale: validatedInput.effortScale,
+    default_rest_seconds: validatedInput.defaultRestSeconds,
+    barbell_weight_kg: validatedInput.barbellWeightKg,
+  };
 }

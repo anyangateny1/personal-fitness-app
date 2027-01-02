@@ -1,8 +1,26 @@
-export default function SignInPage() {
+import { redirect } from "next/navigation";
+import { SignInForm } from "@/components/auth/sign-in-form";
+import { evaluateRouteAccess, getServerSession } from "@/lib/auth/session";
+import { env, getServerEnv, isLocalTestAuthEnabled } from "@/lib/env";
+
+export default async function SignInPage() {
+  const serverEnv = getServerEnv();
+  const session = await getServerSession();
+  const decision = evaluateRouteAccess(session, serverEnv.AUTH_ALLOWED_EMAIL);
+
+  if (decision.status === "authenticated") {
+    redirect("/");
+  }
+
+  const appUrl = process.env["NEXT_PUBLIC_APP_URL"] ?? env.NEXT_PUBLIC_APP_URL;
+  const localAuthEnabled = isLocalTestAuthEnabled(serverEnv, appUrl);
+
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-      <p className="text-sm text-muted-foreground">Not implemented yet.</p>
-    </div>
+    <SignInForm
+      backendUrl={serverEnv.AMPLIFY_BACKEND_URL}
+      publishableKey={serverEnv.AMPLIFY_BACKEND_PUBLISHABLE_KEY}
+      defaultCallbackUrl={`${appUrl.replace(/\/+$/, "")}/`}
+      localAuthEnabled={localAuthEnabled}
+    />
   );
 }

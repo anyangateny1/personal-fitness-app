@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { NotImplementedError } from "@/lib/errors";
 
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_APP_NAME: z.string().trim().min(1).default("Gym Tracker"),
@@ -15,6 +14,25 @@ export interface ServerEnv {
   AUTH_ALLOWED_EMAIL: string | undefined;
   ENABLE_LOCAL_TEST_AUTH: boolean;
 }
+
+const optionalAllowedEmailSchema = z.preprocess((value) => {
+  if (typeof value !== "string") {
+    return value;
+  }
+
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed.toLowerCase();
+}, z.email().optional());
+
+const serverEnvSchema = z.object({
+  AMPLIFY_BACKEND_URL: z.url().default("http://localhost:3001"),
+  AMPLIFY_BACKEND_PUBLISHABLE_KEY: z.string().trim().min(1).default("hpk_v1.local"),
+  AUTH_ALLOWED_EMAIL: optionalAllowedEmailSchema,
+  ENABLE_LOCAL_TEST_AUTH: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
+});
 
 /**
  * Parses and validates public runtime environment variables.
@@ -39,15 +57,34 @@ export function parsePublicEnv(raw: Record<string, string | undefined>): PublicE
  * Throws a descriptive error prefixed with "Invalid server environment variables:" when invalid.
  */
 export function parseServerEnv(raw: Record<string, string | undefined>): ServerEnv {
-  void raw;
-  throw new NotImplementedError("parseServerEnv");
+  const result = serverEnvSchema.safeParse(raw);
+
+  if (!result.success) {
+    const formattedIssues = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "env"}: ${issue.message}`)
+      .join("; ");
+
+    throw new Error(`Invalid server environment variables: ${formattedIssues}`);
+  }
+
+  return {
+    AMPLIFY_BACKEND_URL: result.data.AMPLIFY_BACKEND_URL,
+    AMPLIFY_BACKEND_PUBLISHABLE_KEY: result.data.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
+    AUTH_ALLOWED_EMAIL: result.data.AUTH_ALLOWED_EMAIL,
+    ENABLE_LOCAL_TEST_AUTH: result.data.ENABLE_LOCAL_TEST_AUTH,
+  };
 }
 
 /**
  * Reads and validates server environment variables from `process.env`.
  */
 export function getServerEnv(): ServerEnv {
-  throw new NotImplementedError("getServerEnv");
+  return parseServerEnv({
+    AMPLIFY_BACKEND_URL: process.env["AMPLIFY_BACKEND_URL"],
+    AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env["AMPLIFY_BACKEND_PUBLISHABLE_KEY"],
+    AUTH_ALLOWED_EMAIL: process.env["AUTH_ALLOWED_EMAIL"],
+    ENABLE_LOCAL_TEST_AUTH: process.env["ENABLE_LOCAL_TEST_AUTH"],
+  });
 }
 
 /**
@@ -55,8 +92,38 @@ export function getServerEnv(): ServerEnv {
  * `::1`, or `*.localhost`).
  */
 export function isLoopbackUrl(rawUrl: string): boolean {
-  void rawUrl;
-  throw new NotImplementedError("isLoopbackUrl");
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return false;
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+
+  if (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]" ||
+    hostname === "::1"
+  ) {
+    return true;
+  }
+
+  if (
+    hostname.endsWith(".localhost") &&
+    hostname.length > ".localhost".length &&
+    !hostname.startsWith(".") &&
+    !hostname.includes("..")
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -64,9 +131,19 @@ export function isLoopbackUrl(rawUrl: string): boolean {
  * and optional application URL point to loopback hosts.
  */
 export function isLocalTestAuthEnabled(serverEnv: ServerEnv, appUrl?: string): boolean {
-  void serverEnv;
-  void appUrl;
-  throw new NotImplementedError("isLocalTestAuthEnabled");
+  if (serverEnv.ENABLE_LOCAL_TEST_AUTH !== true) {
+    return false;
+  }
+
+  if (!isLoopbackUrl(serverEnv.AMPLIFY_BACKEND_URL)) {
+    return false;
+  }
+
+  if (appUrl !== undefined && !isLoopbackUrl(appUrl)) {
+    return false;
+  }
+
+  return true;
 }
 
 export const env: PublicEnv = parsePublicEnv({
