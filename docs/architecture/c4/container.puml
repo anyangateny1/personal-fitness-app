@@ -1,4 +1,4 @@
-@startuml c4-container
+@startuml container
 !include <C4/C4_Container>
 
 title Container Diagram - Gym Tracker

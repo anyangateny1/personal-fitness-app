@@ -11,36 +11,35 @@ planned AWS Amplify Gen 3 backend and hosting strategy for **Gym Tracker**.
 During design phases and feature milestones, architecture and schema decisions are documented using
 a consistent, version-controlled set of diagrams and source files:
 
-| Layer                        | Notation / Format                                                                                   | Location                                                                  | Purpose                                                                                                          |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **System Architecture (C4)** | **C4 Model** (Context, Container, Component, and Sequence diagrams) in **PlantUML** (`C4-PlantUML`) | `docs/architecture/diagrams/*.puml`                                       | Captures system boundaries, AWS containers, frontend modules, and key runtime interaction flows.                 |
-| **Logical Data Model**       | **Entity-Relationship Diagram** (Crow's Foot notation) in **Mermaid `erDiagram`**                   | `docs/architecture/data-model.md` _(planned for schema design milestone)_ | Captures entities, relationships, cardinalities, primary/foreign keys, and domain invariants.                    |
-| **Physical Database Schema** | **PostgreSQL 17 SQL migrations** (source of truth)                                                  | `migrations/*.sql` _(planned for backend milestone)_                      | Defines exact Postgres types, `CHECK` constraints, indexes, foreign keys, and Row-Level Security (RLS) policies. |
-| **Major Decisions**          | **Architecture Decision Records (ADRs)**                                                            | `docs/decisions/*.md`                                                     | Records technology choices, trade-offs, and alternatives considered.                                             |
+| Layer                        | Notation / Format                                                                                   | Location                                                            | Purpose                                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **System Architecture (C4)** | **C4 Model** (Context, Container, Component, and Sequence diagrams) in **PlantUML** (`C4-PlantUML`) | `docs/architecture/c4/*.puml`, `docs/architecture/sequences/*.puml` | Captures system boundaries, AWS containers, frontend modules, and key runtime interaction flows.                 |
+| **Logical Data Model**       | **Entity-Relationship Diagram** (Crow's Foot notation) in **Mermaid `erDiagram`**                   | [docs/architecture/data-model.md](./data-model.md)                  | Captures entities, relationships, cardinalities, primary/foreign keys, and domain invariants.                    |
+| **Physical Database Schema** | **PostgreSQL 17 SQL migrations** (source of truth)                                                  | `migrations/*.sql` _(planned for backend milestone)_                | Defines exact Postgres types, `CHECK` constraints, indexes, foreign keys, and Row-Level Security (RLS) policies. |
+| **Major Decisions**          | **Architecture Decision Records (ADRs)**                                                            | `docs/decisions/*.md`                                               | Records technology choices, trade-offs, and alternatives considered.                                             |
 
 ## 2. C4 Architecture Diagrams
 
-The current foundation and planned AWS Amplify Gen 3 target architecture are modeled in PlantUML C4
-diagrams under `docs/architecture/diagrams/`:
+The current foundation and planned AWS Amplify Gen 3 target architecture are modelled in PlantUML C4
+diagrams under `docs/architecture/c4/` and `docs/architecture/sequences/`:
 
-- **Level 1 — System Context**: [c4-context.puml](./diagrams/c4-context.puml) — Owner interacting
-  with Gym Tracker and Google Identity.
-- **Level 2 — Containers**: [c4-container.puml](./diagrams/c4-container.puml) — Web Application
-  (Next.js), Auth Service (Managed Better Auth), Data API (PostgREST), and Database (PostgreSQL 17)
-  inside the Gym Tracker boundary.
-- **Level 3 — Web Application Components**:
-  [c4-component-web-app.puml](./diagrams/c4-component-web-app.puml) — App Shell & Routes, Auth
-  Module, vertical domain features (`Workouts`, `Programs`, `Exercises`, `Analytics`), and thin
-  `Data Client` inside the Web Application container.
+- **Level 1 — System Context**: [context.puml](./c4/context.puml) — Owner interacting with Gym
+  Tracker and Google Identity.
+- **Level 2 — Containers**: [container.puml](./c4/container.puml) — Web Application (Next.js), Auth
+  Service (Managed Better Auth), Data API (PostgREST), and Database (PostgreSQL 17) inside the Gym
+  Tracker boundary.
+- **Level 3 — Web Application Components**: [component-web-app.puml](./c4/component-web-app.puml) —
+  App Shell & Routes, Auth Module, vertical domain features (`Workouts`, `Programs`, `Exercises`,
+  `Analytics`), and thin `Data Client` inside the Web Application container.
 - **Dynamic / Sequence Flows (Container Level)**:
-  - [seq-sign-in.puml](./diagrams/seq-sign-in.puml) — Single-user Google OAuth sign-in, allowlist
-    check, and session persistence.
-  - [seq-log-workout.puml](./diagrams/seq-log-workout.puml) — Active workout logging, per-set
-    persistence, and session completion with progression targets.
-  - [seq-manage-programs.puml](./diagrams/seq-manage-programs.puml) — Authoring exercises and
-    program templates without altering historical workout logs.
-  - [seq-view-analytics.puml](./diagrams/seq-view-analytics.puml) — RLS-scoped workout history read
-    and pure domain calculations (1RM, PRs, muscle-group volume).
+  - [sign-in.puml](./sequences/sign-in.puml) — Single-user Google OAuth sign-in, allowlist check,
+    and session persistence.
+  - [log-workout.puml](./sequences/log-workout.puml) — Active workout logging, per-set persistence,
+    and session completion with progression targets.
+  - [manage-programs.puml](./sequences/manage-programs.puml) — Authoring exercises and program
+    templates without altering historical workout logs.
+  - [view-analytics.puml](./sequences/view-analytics.puml) — RLS-scoped workout history read and
+    pure domain calculations (1RM, PRs, muscle-group volume).
 
 ## 3. Frontend Architecture
 

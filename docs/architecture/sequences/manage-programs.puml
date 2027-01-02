@@ -1,4 +1,4 @@
-@startuml seq-manage-programs
+@startuml manage-programs
 !include <C4/C4_Sequence>
 
 title Sequence - Manage Exercises & Programs

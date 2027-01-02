@@ -1,4 +1,4 @@
-@startuml seq-view-analytics
+@startuml view-analytics
 !include <C4/C4_Sequence>
 
 title Sequence - View Strength Analytics & PRs

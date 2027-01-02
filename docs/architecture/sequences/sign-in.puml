@@ -1,4 +1,4 @@
-@startuml seq-sign-in
+@startuml sign-in
 !include <C4/C4_Sequence>
 
 title Sequence - Sign In (Google OAuth & Single-User Guard)
