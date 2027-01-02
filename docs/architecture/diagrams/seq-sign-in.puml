@@ -1,0 +1,28 @@
+@startuml seq-sign-in
+!include <C4/C4_Sequence>
+
+title Sequence - Sign In (Google OAuth & Single-User Guard)
+
+autonumber
+
+Person(owner, "Owner")
+Container(web_app, "Web Application", "Next.js, React")
+Container(auth_service, "Auth Service", "Managed Better Auth")
+System_Ext(google_identity, "Google Identity", "OAuth / OIDC")
+ContainerDb(database, "Database", "PostgreSQL 17")
+
+Rel(owner, web_app, "Click Sign in with Google")
+Rel(web_app, auth_service, "Start OAuth flow", "HTTPS")
+Rel(auth_service, google_identity, "Redirect for sign-in", "OIDC")
+Rel(google_identity, auth_service, "Return ID token", "OIDC")
+Rel(auth_service, auth_service, "Verify owner allowlist")
+
+alt Owner allowed
+    Rel(auth_service, database, "Upsert user & session", "PostgreSQL")
+    Rel(auth_service, web_app, "Issue session cookie", "HTTPS")
+    Rel(web_app, owner, "Show dashboard")
+else Not owner
+    Rel(auth_service, web_app, "Reject sign-in", "HTTPS 403")
+    Rel(web_app, owner, "Show access denied")
+end
+@enduml

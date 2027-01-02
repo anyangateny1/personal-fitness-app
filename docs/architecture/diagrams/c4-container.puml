@@ -1,27 +1,22 @@
 @startuml c4-container
 !include <C4/C4_Container>
 
-title Container Diagram - Gym Tracker (Planned AWS Amplify Gen 3 Architecture)
+title Container Diagram - Gym Tracker
 
-Person(owner, "Owner (Single User)", "Uses Gym Tracker on mobile (primary) and desktop browsers.")
+Person(owner, "Owner", "Single user")
+System_Ext(google_identity, "Google Identity", "OAuth / OIDC provider")
 
-System_Ext(google_oauth, "Google Identity (OIDC)", "Minimal-scope authentication (openid, email, profile).")
-
-System_Boundary(amplify_boundary, "AWS Amplify Gen 3 (ap-southeast-2, Sydney)") {
-  Container(web_app, "Next.js Web Application", "Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui (Radix)", "Delivers mobile-first UI and SSR routes on Node.js 24 runtime via Amplify Hosting.")
-
-  Container(auth_service, "Managed Better Auth", "AWS Amplify Gen 3 Managed Auth", "Handles Google OAuth sign-in, issues user session tokens, and restricts access to the single owner account (Planned).")
-
-  Container(data_api, "PostgREST-Compatible Data API", "AWS Amplify Gen 3 Data API", "Exposes typed REST/SQL operations scoped to the authenticated user's session (Planned).")
-
-  ContainerDb(postgres_db, "Managed Serverless PostgreSQL 17", "PostgreSQL 17 + Plain SQL Migrations + RLS", "Stores exercises, programs, workouts, sets, and analytics data with Row-Level Security enforcing auth.uid() (Planned).")
+System_Boundary(gym_tracker, "Gym Tracker") {
+    Container(web_app, "Web Application", "Next.js, React", "UI and domain logic")
+    Container(auth_service, "Auth Service", "Managed Better Auth", "Google sign-in and sessions")
+    Container(data_api, "Data API", "PostgREST API", "RLS-scoped data access")
+    ContainerDb(database, "Database", "PostgreSQL 17", "Training and auth data")
 }
 
 Rel(owner, web_app, "Uses", "HTTPS")
-Rel(web_app, auth_service, "Authenticates user & manages session (Planned)", "HTTPS / OIDC")
-Rel(auth_service, google_oauth, "Verifies owner identity (Planned)", "OAuth 2.0 / OIDC")
-Rel(web_app, data_api, "Reads & writes domain data via thin feature data layer (Planned)", "HTTPS / JSON + Bearer Token")
-Rel(data_api, postgres_db, "Executes SQL queries under user RLS context (Planned)", "PostgreSQL Protocol")
-
-SHOW_LEGEND()
+Rel(web_app, auth_service, "Authenticates via", "HTTPS")
+Rel(web_app, data_api, "Accesses data via", "HTTPS")
+Rel(auth_service, google_identity, "Verifies identity via", "OIDC")
+Rel(auth_service, database, "Persists auth state in", "PostgreSQL")
+Rel(data_api, database, "Queries", "PostgreSQL")
 @enduml

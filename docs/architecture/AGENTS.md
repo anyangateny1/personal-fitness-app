@@ -10,8 +10,23 @@ models, and ADRs in `docs/`.
     `docs/architecture/diagrams/*.puml` and reference them from `docs/architecture/architecture.md`.
   - Use PlantUML's standard library includes (`!include <C4/C4_Context>`,
     `!include <C4/C4_Container>`, `!include <C4/C4_Component>`, `!include <C4/C4_Sequence>`).
-  - Always use modern `SHOW_LEGEND()` as the final statement before `@enduml` — never use deprecated
-    `LAYOUT_WITH_LEGEND()`.
+  - Follow these six C4 modelling principles on every diagram:
+    1. **Minimal wording**: Keep labels and descriptions concise and meaningful. Avoid unnecessary
+       prose or visual clutter.
+    2. **No external legends**: Do not include separate legends — never add `SHOW_LEGEND()` or
+       `LAYOUT_WITH_LEGEND()`. Represent elements and relationships directly and consistently within
+       the diagram.
+    3. **Top-down approach**: Follow the C4 hierarchy, focusing on one level of abstraction at a
+       time.
+    4. **Single-level external connections**: Only show direct connections to the element currently
+       being modelled. Avoid indirect or unrelated connections.
+    5. **Clear relationship boundaries**: When modelling a specific container, show only connections
+       involving that container and its immediate external dependencies (external boxes should not
+       link to other elements unless directly relevant to the container being modelled).
+    6. **Model dependencies, not dataflow**: On static C4 diagrams (Context, Container, Component),
+       arrows represent dependency direction (`A -> B` means `A` depends on `B`), not dataflow or
+       return paths. Use separate sequence diagrams (`C4_Sequence`) to model runtime calls,
+       responses, and dataflow for key use cases.
   - Use `Container` / `ContainerDb` for containers owned by Gym Tracker (including AWS Amplify Gen 3
     services) and reserve `*_Ext` macros strictly for external third-party systems (e.g. Google
     Identity).

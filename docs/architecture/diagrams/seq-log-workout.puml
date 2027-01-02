@@ -1,0 +1,35 @@
+@startuml seq-log-workout
+!include <C4/C4_Sequence>
+
+title Sequence - Log & Complete Workout
+
+autonumber
+
+Person(owner, "Owner")
+Container(web_app, "Web Application", "Next.js, React")
+Container(data_api, "Data API", "PostgREST API")
+ContainerDb(database, "Database", "PostgreSQL 17")
+
+Rel(owner, web_app, "Start workout session")
+Rel(web_app, data_api, "Create session", "HTTPS")
+Rel(data_api, database, "Insert session (RLS)", "PostgreSQL")
+Rel(database, data_api, "Session ID")
+Rel(data_api, web_app, "Session created")
+
+loop Each completed set
+    Rel(owner, web_app, "Log reps, load, RPE")
+    Rel(web_app, web_app, "Validate input (Zod)")
+    Rel(web_app, data_api, "Save set", "HTTPS")
+    Rel(data_api, database, "Insert set (RLS)", "PostgreSQL")
+    Rel(database, data_api, "Saved")
+    Rel(data_api, web_app, "Confirm set")
+end
+
+Rel(owner, web_app, "Complete workout")
+Rel(web_app, web_app, "Compute next progression targets")
+Rel(web_app, data_api, "Finalise session & targets", "HTTPS")
+Rel(data_api, database, "Commit completion & targets (RLS)", "PostgreSQL")
+Rel(database, data_api, "Committed")
+Rel(data_api, web_app, "Updated session")
+Rel(web_app, owner, "Show workout summary")
+@enduml
