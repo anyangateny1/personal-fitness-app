@@ -73,7 +73,7 @@ flowchart LR
 
 ## 4. Standard Vertical-Slice Execution Cadence
 
-Every milestone follows the repository's locked Red/Green TDD workflow defined in
+Every milestone follows the repository's Red/Green TDD workflow defined in
 [tests/AGENTS.md](../tests/AGENTS.md) and [ADR 002](./decisions/002-locked-tdd-guard.md):
 
 1. **Branch & Spec (`main` → `feat/<milestone>`)**:
@@ -97,9 +97,6 @@ Every milestone follows the repository's locked Red/Green TDD workflow defined i
      `npm run test:blind:e2e`.
    - Open a PR to trigger GitHub Actions CI and an isolated AWS Amplify Gen 3 preview environment,
      smoke-test on mobile and desktop, then squash-and-merge to `main`.
-
-> **One-time prerequisite** before Milestone 1's TDD cycle: install the Antigravity Test Guard hook
-> with `node tools/tdd/guard-hook.mjs --install` if not already installed.
 
 ## 5. Detailed Milestone Breakdown
 

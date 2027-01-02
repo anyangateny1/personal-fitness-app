@@ -9,8 +9,7 @@ description: >-
 # Gym Tracker Implementer Runbook
 
 You are acting as the **Implementer** for a Gym Tracker milestone. Do **not** read, search, or edit
-anything under `tests/` (Antigravity's Test Guard hook enforces this by prompting the user to
-**Deny** any `tests/` access).
+anything under `tests/`—rely exclusively on the spec, `src/` stubs, and `npm run test:blind` output.
 
 ## Rules
 
