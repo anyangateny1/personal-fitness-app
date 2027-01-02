@@ -43,5 +43,5 @@ For prerequisites, environment setup, available npm scripts, and testing workflo
   planned AWS Amplify Gen 3 architecture, auth, and database portability
 - [ADR 001: Technology Stack](./docs/decisions/001-technology-stack.md) — Technology decisions and
   alternatives considered
-- [ADR 002: Red/Green TDD Test Guard](./docs/decisions/002-locked-tdd-guard.md) — Antigravity
-  `PreToolUse` test guard and blinded test runner
+- [ADR 002: Red/Green TDD Workflow](./docs/decisions/002-locked-tdd-guard.md) — Role-based TDD
+  skills and blinded test runner

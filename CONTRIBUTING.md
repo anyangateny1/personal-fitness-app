@@ -110,7 +110,7 @@ For full repository rules, refer to the canonical guides:
   [AGENTS.md](./AGENTS.md#5-coding-standards--development-principles)
 - **Architecture docs, C4 diagrams, ERDs & ADRs**:
   [docs/architecture/AGENTS.md](./docs/architecture/AGENTS.md)
-- **Testing & Red/Green TDD guard**: [tests/AGENTS.md](./tests/AGENTS.md) and
+- **Testing & Red/Green TDD workflow**: [tests/AGENTS.md](./tests/AGENTS.md) and
   [ADR 002](./docs/decisions/002-locked-tdd-guard.md)
 
 ## 6. Future AWS Amplify Gen 3 Local Backend Workflow

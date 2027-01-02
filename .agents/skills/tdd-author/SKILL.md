@@ -29,7 +29,6 @@ spec and public TypeScript/Zod stubs into thorough unit and E2E tests that compi
 
 1. Read `docs/specs/<milestone>.md`, the public stubs in `src/`, and `tests/AGENTS.md`.
 2. Write unit/component tests in `tests/unit/` and Playwright E2E tests in `tests/e2e/`.
-   (Antigravity's Test Guard hook will prompt the user to **Allow** each `tests/` access.)
 3. Verify tests typecheck (`npm run typecheck`) and fail for real behavioural reasons (**RED**)
    using `npm test` (and `npm run test:e2e` if E2E specs were added).
 4. Summarise the tests and remind the user to open a **New Chat** for the Implementer.
