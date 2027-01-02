@@ -134,9 +134,9 @@ Husky configures two local Git hooks automatically:
    - Subject line (entire first line) max **50 characters**
    - No trailing period on the subject line
    - Imperative mood in the subject line (e.g., `feat(workouts): add rest timer`)
-   - Only include a body when necessary (omit it when the subject line is self-explanatory)
-   - When a body is included: separate it with a blank line, wrap lines at **72 characters**, and
-     explain _what_ and _why_ rather than _how_
+   - Default to subject-only commits (omit the body unless non-obvious context is required)
+   - When a body is genuinely needed: separate it with a blank line, keep it brief, wrap lines at
+     **72 characters**, and state only the essential _what_ and _why_
 
 ## 8. Architecture & Design Documentation
 
