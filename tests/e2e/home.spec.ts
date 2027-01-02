@@ -1,24 +1,37 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test.describe("Gym Tracker home screen", () => {
-  test("renders the placeholder home screen cleanly without horizontal overflow", async ({
-    page,
-  }) => {
-    await page.goto("/");
+const PROTECTED_ROUTES = ["/", "/settings", "/routines", "/exercises", "/analytics"] as const;
 
-    await expect(page).toHaveTitle(/Gym Tracker/);
-    await expect(page.getByRole("heading", { name: "Gym Tracker", level: 1 })).toBeVisible();
-    await expect(page.getByText(/personal strength training companion/i)).toBeVisible();
+async function assertNoHorizontalOverflow(page: Page) {
+  const hasHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(hasHorizontalOverflow).toBe(false);
+}
 
-    const hasHorizontalOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    );
-    expect(hasHorizontalOverflow).toBe(false);
-  });
+test.describe("Unauthenticated route guards and sign-in screen", () => {
+  for (const route of PROTECTED_ROUTES) {
+    test(`redirects unauthenticated visitors from ${route} to /sign-in with Sign in with Google visible`, async ({
+      page,
+    }) => {
+      await page.goto(route);
 
-  test("allows toggling between light and dark theme", async ({ page }) => {
+      await expect(page).toHaveURL(/\/sign-in/);
+      await expect(page).toHaveTitle(/Gym Tracker/);
+      await expect(
+        page.getByRole("heading", { name: "Sign in to Gym Tracker", level: 1 }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /sign out/i })).toHaveCount(0);
+
+      await assertNoHorizontalOverflow(page);
+    });
+  }
+
+  test("allows toggling between light and dark theme on /sign-in", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/");
+    await page.goto("/sign-in");
 
     const html = page.locator("html");
     const toDarkButton = page.getByRole("button", { name: "Switch to dark theme" });
