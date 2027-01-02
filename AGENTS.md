@@ -31,11 +31,11 @@ Planned future capabilities (do **not** implement until explicitly scoped in a m
 - **Planned Cloud / Backend**: AWS Amplify Gen 3 (`ap-southeast-2` Sydney), Managed PostgreSQL 17,
   Managed Better Auth (Google OAuth, single-user restricted), Amplify Hosting
 
-## 3. Git, Branching & Commit Instructions (Read Carefully)
+## 3. Git, Branching & Commit Rules
 
 ### Branching Strategy
 
-- `main` is the **production** branch and maps to the production deployment.
+- `main` is the **production** branch and must stay deployable at all times.
 - **Create a short-lived branch off `main` for every piece of work** before making commits. If you
   are currently on `main` and asked to implement or commit work, switch to a new branch first:
   - `feat/<short-kebab-name>` — New feature or milestone work
@@ -56,8 +56,8 @@ Planned future capabilities (do **not** implement until explicitly scoped in a m
 - **Fold review fixes into original commits.** When responding to review comments on a feature
   branch, amend or fold changes back into the relevant original commit(s) (e.g., via
   `git commit --fixup` and autosquash rebase) rather than adding separate follow-up fixup commits.
-- Always run `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm test` before
-  committing.
+- Always run `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run test:blind`
+  before committing.
 
 ### Commit Message Rules (Enforced by `commit-msg` Hook)
 
@@ -154,8 +154,9 @@ docs/
 - **Mobile-first UI.** Design layouts and touch targets for phones first, then enhance cleanly for
   larger desktop screens.
 
-## 6. Scoped Guides
+## 6. Related Guides
 
+- **Local setup, prerequisites & scripts**: Read [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Architecture, C4 diagrams, ERDs & database portability**: Read
   [docs/architecture/AGENTS.md](docs/architecture/AGENTS.md).
 - **Testing standards, locked Red/Green TDD guard & verification**: Read

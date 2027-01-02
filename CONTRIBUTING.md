@@ -1,7 +1,8 @@
 # Contributing to Gym Tracker
 
-This guide covers local development setup, available scripts, testing, formatting, Git hooks,
-branching strategy, and commit conventions for **Gym Tracker**.
+This guide covers local development setup, available scripts, Git hooks, and the future local
+backend workflow for **Gym Tracker**. For branching strategy, commit message rules, coding
+standards, and security requirements, see [AGENTS.md](./AGENTS.md).
 
 ## 1. Prerequisites
 
@@ -63,13 +64,11 @@ Not required for the initial setup milestone, but planned for local backend deve
 
 ## 3. Running Locally
 
-Start the Next.js development server:
+Start the Next.js development server at [http://localhost:3000](http://localhost:3000):
 
 ```bash
 npm run dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 Build and serve the production bundle locally:
 
@@ -78,76 +77,43 @@ npm run build
 npm run start
 ```
 
-## 4. Quality Checks, Formatting & Typechecking
+## 4. Quality Checks & Testing
 
-| Command                | Description                                                            |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `npm run lint`         | Run ESLint across the repository                                       |
-| `npm run format`       | Format files in place with Prettier (including Tailwind class sorting) |
-| `npm run format:check` | Verify formatting without modifying files                              |
-| `npm run typecheck`    | Run TypeScript strict compiler checks (`tsc --noEmit`)                 |
-
-## 5. Testing
-
-All automated tests live under `tests/`:
-
-- **Unit & component tests** (`tests/unit/`): Powered by Vitest and Testing Library.
-
-  ```bash
-  npm test
-  npm run test:watch
-  ```
-
-- **End-to-end tests** (`tests/e2e/`): Powered by Playwright across Desktop Chrome (Chromium) and
-  Mobile Safari (WebKit / iPhone 15 viewport).
-
-  ```bash
-  npm run test:e2e
-  ```
+| Command                  | Description                                                             |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `npm run lint`           | Run ESLint across the repository                                        |
+| `npm run format`         | Format files in place with Prettier (including Tailwind class sorting)  |
+| `npm run format:check`   | Verify formatting without modifying files                               |
+| `npm run typecheck`      | Run TypeScript strict compiler checks (`tsc --noEmit`)                  |
+| `npm test`               | Run Vitest unit and component tests (`tests/unit/`)                     |
+| `npm run test:watch`     | Run Vitest in interactive watch mode                                    |
+| `npm run test:e2e`       | Run Playwright E2E tests (`tests/e2e/`, Desktop Chrome & Mobile Safari) |
+| `npm run test:blind`     | Run blinded Vitest summary for Red/Green TDD implementation sessions    |
+| `npm run test:blind:e2e` | Run blinded Playwright summary for Red/Green TDD sessions               |
 
 Playwright automatically boots the local Next.js server via `playwright.config.ts` when running
 `npm run test:e2e`.
 
-## 6. Branching & Pull Request Workflow
+## 5. Git Workflow, Hooks & Conventions
 
-- `main` is the **production** branch and must stay deployable at all times.
-- Always create a short-lived branch off `main` for your work before committing:
-  - `feat/<short-name>` — New user-facing functionality or milestones
-  - `fix/<short-name>` — Bug fixes
-  - `chore/<short-name>` — Tooling, dependencies, CI, or maintenance
-  - `docs/<short-name>` — Documentation, C4 diagrams, or ADRs
-  - `refactor/<short-name>` — Code restructuring without behaviour changes
-  - `test/<short-name>` — Test additions or improvements
-- Open a Pull Request into `main` once all checks pass (`lint`, `format:check`, `typecheck`, `test`,
-  `build`, and `test:e2e`).
-- Merge PRs using **squash-and-merge** so `main` history remains clean and linear.
-
-## 7. Git Hooks & Commit Message Conventions
-
-Husky configures two local Git hooks automatically:
+Husky configures two local Git hooks automatically via `npm install`:
 
 1. **`pre-commit`** (`lint-staged`): Runs `eslint --fix` and `prettier --write` on staged source
    files and Prettier on staged JSON, CSS, Markdown, and YAML files.
-2. **`commit-msg`** (`commitlint`): Enforces **Conventional Commits** and **Chris Beams' Seven Rules
-   of a Great Git Commit Message** (including the **50/72 rule**):
-   - Format: `<type>(<optional-scope>): <imperative subject>`
-   - Subject line (entire first line) max **50 characters**
-   - No trailing period on the subject line
-   - Imperative mood in the subject line (e.g., `feat(workouts): add rest timer`)
-   - Default to subject-only commits (omit the body unless non-obvious context is required)
-   - When a body is genuinely needed: separate it with a blank line, keep it brief, wrap lines at
-     **72 characters**, and state only the essential _what_ and _why_
+2. **`commit-msg`** (`commitlint`): Enforces the commit message format defined in
+   [AGENTS.md](./AGENTS.md#3-git-branching--commit-rules).
 
-## 8. Architecture & Design Documentation
+For full repository rules, refer to the canonical guides:
 
-- Update C4 PlantUML diagrams in `docs/architecture/c4/` and `docs/architecture/sequences/` plus
-  prose in `docs/architecture/architecture.md` whenever system boundaries, containers, or major
-  flows change.
-- Model database schema changes in a logical Mermaid `erDiagram` (`docs/architecture/data-model.md`)
-  alongside plain PostgreSQL 17 SQL migrations.
-- Record significant technology or architectural choices as numbered ADRs under `docs/decisions/`.
+- **Branching, PRs & commit conventions**: [AGENTS.md](./AGENTS.md#3-git-branching--commit-rules)
+- **Coding standards & security**:
+  [AGENTS.md](./AGENTS.md#5-coding-standards--development-principles)
+- **Architecture docs, C4 diagrams, ERDs & ADRs**:
+  [docs/architecture/AGENTS.md](./docs/architecture/AGENTS.md)
+- **Testing & Red/Green TDD guard**: [tests/AGENTS.md](./tests/AGENTS.md) and
+  [ADR 002](./docs/decisions/002-locked-tdd-guard.md)
 
-## 9. Future AWS Amplify Gen 3 Local Backend Workflow
+## 6. Future AWS Amplify Gen 3 Local Backend Workflow
 
 When the backend milestone begins (do not run until AWS integration is scoped):
 
