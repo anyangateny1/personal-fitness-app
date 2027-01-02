@@ -117,7 +117,14 @@ test("allows standalone npm run test:blind and prompts on raw test commands", ()
 
   const gitAndPrCommands = [
     'git commit -m "chore: verify tests/ and vitest"',
+    "git commit -m 'fix(tdd): handle `npm test` and $(...) in PR body'",
+    'git commit -m "fix: handle \\"quoted\\" \\`npm test\\` and tests/"',
+    "git commit -m \"$(cat <<'EOF'\nfix(tdd): update guard\n\nAllow `npm test` and tests/ in literal heredocs.\nEOF\n)\"",
     'git push -u origin feat/demo && gh pr create --title "feat: demo" --body "Ran npm test and tests/"',
+    'gh pr create --base main --head feat/demo --title "feat: demo" --body "Ran \\`npm test\\` and checked \\`tests/unit/env.test.ts\\`"',
+    "gh pr create --title 'feat: demo' --body 'Ran `npm test` and `tests/unit/env.test.ts`'",
+    'git push -u origin feat/demo && gh pr create --base main --head feat/demo --title "feat: demo" --body "$(cat <<\'EOF\'\n## Verification\n| Check | Result |\n| `npm test` | pass |\n- `tests/unit/env.test.ts` & vitest\nEOF\n)"',
+    "gh pr create --title \"feat: demo\" --body-file - <<'EOF'\n| Check | Result |\n| `npm test` | pass |\nEOF",
   ];
   for (const cmd of gitAndPrCommands) {
     const res = evaluateGuard(
@@ -130,6 +137,32 @@ test("allows standalone npm run test:blind and prompts on raw test commands", ()
       HOME,
     );
     assert.deepEqual(res, {}, `Expected no prompt for ${cmd}`);
+  }
+
+  const unsafeMetadataCommands = [
+    'gh pr create --title "x" --body "$(cat tests/unit/env.test.ts)"',
+    'gh pr create --title "x" --body "`cat tests/unit/env.test.ts`"',
+    'gh pr create --title "x" --body "foo \\\\`cat tests/unit/env.test.ts\\\\`"',
+    'gh pr create --title "x" --body "$(cat <<EOF\n$(cat tests/unit/env.test.ts)\nEOF\n)"',
+    'gh pr create --title "x" --body "$(cat <<\'EOF\'\nhi\nEOF\ncat tests/unit/env.test.ts\n)"',
+    'gh pr create --title "x" --body-file tests/unit/env.test.ts',
+    'gh pr create --title "x" --body-file - < tests/unit/env.test.ts',
+    'gh pr create --title "x" --body-file <(cat tests/unit/env.test.ts)',
+    "bash <<'EOF'\ncat tests/unit/env.test.ts\nEOF",
+    'git commit -m "ok" && npm test',
+    "gh pr create --title \"x\" --body-file - <<'EOF'\nok\nEOF\ncat tests/unit/env.test.ts",
+  ];
+  for (const cmd of unsafeMetadataCommands) {
+    const res = evaluateGuard(
+      {
+        hookEventName: "PreToolUse",
+        cwd: REPO,
+        toolCall: { name: "run_command", args: { CommandLine: cmd } },
+      },
+      REPO,
+      HOME,
+    );
+    assert.equal(res.decision, "force_ask", `Expected force_ask for ${cmd}`);
   }
 });
 

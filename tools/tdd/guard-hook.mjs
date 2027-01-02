@@ -44,9 +44,219 @@ const BLIND_CMD =
 const METADATA_CMD = /^(?:git\s+(?:commit|push)\b|gh\s+pr\s+(?:create|edit|comment|view)\b)/i;
 const SENSITIVE_CMD =
   /(?:\btests\/|\bnpm\s+(?:t|test)\b|\bnpm\s+run\s+test(?::watch|:e2e)\b|\bvitest\b|\bplaywright\b|tools\/tdd|\.gemini\/config)/i;
+const CAT_HEREDOC_START =
+  /^\$\(\s*cat\s+<<(-?)(?:(['"])([A-Za-z_][A-Za-z0-9_]*)\2|\\([A-Za-z_][A-Za-z0-9_]*))[ \t]*\r?\n/;
+const REDIRECT_HEREDOC_START =
+  /^<<(-?)(?:(['"])([A-Za-z_][A-Za-z0-9_]*)\2|\\([A-Za-z_][A-Za-z0-9_]*)|([A-Za-z_][A-Za-z0-9_]*))/;
+
+function findHeredocEnd(str, bodyStart, tag, stripTabs) {
+  let pos = bodyStart;
+  while (pos <= str.length) {
+    const nl = str.indexOf("\n", pos);
+    const lineEnd = nl === -1 ? str.length : nl;
+    const rawLine = str.slice(pos, lineEnd).replace(/\r$/, "");
+    const candidate = stripTabs ? rawLine.replace(/^\t+/, "") : rawLine;
+    if (candidate === tag) {
+      return nl === -1 ? str.length : nl + 1;
+    }
+    if (nl === -1) break;
+    pos = nl + 1;
+  }
+  return -1;
+}
+
+function matchLiteralCatHeredoc(str, start) {
+  const m = CAT_HEREDOC_START.exec(str.slice(start));
+  if (!m) return -1;
+  const stripTabs = m[1] === "-";
+  const tag = m[3] ?? m[4];
+  const afterTag = findHeredocEnd(str, start + m[0].length, tag, stripTabs);
+  if (afterTag === -1) return -1;
+  const close = /^\s*\)/.exec(str.slice(afterTag));
+  return close ? afterTag + close[0].length : -1;
+}
 
 function splitCommands(cmd) {
-  return cmd.match(/(?:[^&|;'"]|'[^']*'|"[^"]*")+/g)?.map((s) => s.trim()) ?? [cmd];
+  const parts = [];
+  let start = 0;
+  let quote = null;
+  const pendingHeredocs = [];
+
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+
+    if (quote === "'") {
+      if (ch === "'") quote = null;
+      continue;
+    }
+
+    if (quote === '"') {
+      if (ch === "\\") {
+        i++;
+        continue;
+      }
+      if (ch === "$" && cmd[i + 1] === "(") {
+        const end = matchLiteralCatHeredoc(cmd, i);
+        if (end !== -1) {
+          i = end - 1;
+          continue;
+        }
+      }
+      if (ch === '"') quote = null;
+      continue;
+    }
+
+    if (ch === "\\") {
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === "$" && cmd[i + 1] === "(") {
+      const end = matchLiteralCatHeredoc(cmd, i);
+      if (end !== -1) {
+        i = end - 1;
+        continue;
+      }
+    }
+    if (ch === "<" && cmd[i + 1] === "<") {
+      const m = REDIRECT_HEREDOC_START.exec(cmd.slice(i));
+      if (m) {
+        pendingHeredocs.push({
+          stripTabs: m[1] === "-",
+          tag: m[3] ?? m[4] ?? m[5],
+        });
+        i += m[0].length - 1;
+        continue;
+      }
+    }
+
+    if (ch === "\n") {
+      if (pendingHeredocs.length > 0) {
+        let pos = i + 1;
+        for (const h of pendingHeredocs) {
+          const end = findHeredocEnd(cmd, pos, h.tag, h.stripTabs);
+          pos = end === -1 ? cmd.length : end;
+        }
+        pendingHeredocs.length = 0;
+        const segment = cmd.slice(start, pos).trim();
+        if (segment) parts.push(segment);
+        start = pos;
+        i = pos - 1;
+        continue;
+      }
+      const segment = cmd.slice(start, i).trim();
+      if (segment) parts.push(segment);
+      start = i + 1;
+      continue;
+    }
+
+    if (ch === "&" && (cmd[i - 1] === ">" || cmd[i - 1] === "<")) continue;
+
+    if (ch === ";" || ch === "&" || ch === "|") {
+      const segment = cmd.slice(start, i).trim();
+      if (segment) parts.push(segment);
+      if ((ch === "&" || ch === "|") && cmd[i + 1] === ch) i++;
+      start = i + 1;
+    }
+  }
+
+  const tail = cmd.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts.length > 0 ? parts : [cmd];
+}
+
+function isSafeMetadataCommand(part) {
+  if (!METADATA_CMD.test(part)) return false;
+
+  let quote = null;
+  const pendingHeredocs = [];
+
+  for (let i = 0; i < part.length; i++) {
+    const ch = part[i];
+
+    if (quote === "'") {
+      if (ch === "'") quote = null;
+      continue;
+    }
+
+    if (quote === '"') {
+      if (ch === "\\") {
+        i++;
+        continue;
+      }
+      if (ch === "`") return false;
+      if (ch === "$" && part[i + 1] === "(") {
+        const end = matchLiteralCatHeredoc(part, i);
+        if (end === -1) return false;
+        i = end - 1;
+        continue;
+      }
+      if (ch === '"') quote = null;
+      continue;
+    }
+
+    if (ch === "\\") {
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === "`") return false;
+    if ((ch === "<" || ch === ">") && part[i + 1] === "(") return false;
+    if (ch === "$" && part[i + 1] === "(") {
+      const end = matchLiteralCatHeredoc(part, i);
+      if (end === -1) return false;
+      i = end - 1;
+      continue;
+    }
+    if (ch === "<" && part[i + 1] === "<") {
+      const m = REDIRECT_HEREDOC_START.exec(part.slice(i));
+      if (m) {
+        pendingHeredocs.push({
+          stripTabs: m[1] === "-",
+          tag: m[3] ?? m[4] ?? m[5],
+          quoted: Boolean(m[3] || m[4]),
+        });
+        i += m[0].length - 1;
+        continue;
+      }
+    }
+    if (ch === "<" && part[i + 1] !== "<" && part[i + 1] !== "(") {
+      const m = /^<\s*("([^"]*)"|'([^']*)'|(\S+))/.exec(part.slice(i));
+      if (m) {
+        const arg = m[2] ?? m[3] ?? m[4] ?? "";
+        if (SENSITIVE_CMD.test(arg)) return false;
+      }
+    }
+    if (ch === "\n" && pendingHeredocs.length > 0) {
+      let pos = i + 1;
+      for (const h of pendingHeredocs) {
+        if (!h.quoted) return false;
+        const end = findHeredocEnd(part, pos, h.tag, h.stripTabs);
+        if (end === -1) return false;
+        pos = end;
+      }
+      pendingHeredocs.length = 0;
+      i = pos - 1;
+      continue;
+    }
+    if (ch === "-" && (i === 0 || /\s/.test(part[i - 1]))) {
+      const m = /^(?:-F|--file|--body-file)(?:=|\s+)("([^"]*)"|'([^']*)'|(\S+))/.exec(
+        part.slice(i),
+      );
+      if (m) {
+        const arg = m[2] ?? m[3] ?? m[4] ?? "";
+        if (arg !== "-" && SENSITIVE_CMD.test(arg)) return false;
+      }
+    }
+  }
+
+  return quote === null && pendingHeredocs.length === 0;
 }
 
 function isWithin(target, base) {
@@ -114,7 +324,7 @@ export function evaluateGuard(payload, repoRoot, homeDir = os.homedir()) {
     if (BLIND_CMD.test(cmd)) return { decision: "allow" };
     const parts = splitCommands(cmd);
     const hitsSensitive = parts.some(
-      (part) => !(METADATA_CMD.test(part) && !/\$\(|`/.test(part)) && SENSITIVE_CMD.test(part),
+      (part) => !isSafeMetadataCommand(part) && SENSITIVE_CMD.test(part),
     );
     if (hitsSensitive) {
       return forceAsk(
