@@ -72,10 +72,10 @@ of a Great Git Commit Message** (including the **50/72 rule**):
 4. **Do not end the subject line with a period.**
 5. **Use the imperative mood** in the subject line (e.g., `feat(workouts): add set logger`, not
    `added set logger` or `adds set logger`).
-6. **Only include a body when necessary** — omit the body for straightforward commits where the
-   subject line is self-explanatory.
-7. **When a body is needed**, wrap lines at **72 characters** (`body-max-line-length: 72`) and
-   explain _what_ and _why_ rather than _how_.
+6. **Default to subject-only commits** — most commits do not need a body. Omit the body unless
+   non-obvious context or rationale cannot be inferred from the subject line and diff.
+7. **When a body is genuinely needed**, keep it as brief as possible, wrap lines at **72
+   characters** (`body-max-line-length: 72`), and state only the essential _what_ and _why_.
 
 Example valid commits:
 
