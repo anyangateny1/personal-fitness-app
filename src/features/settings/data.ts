@@ -1,6 +1,16 @@
-import type { UpdateUserPreferencesInput, UserPreferences } from "@/features/settings/schemas";
-import type { TypedBackendClient } from "@/lib/data-client";
-import { NotImplementedError } from "@/lib/errors";
+import {
+  DEFAULT_USER_PREFERENCES,
+  mapPreferencesToInsertRow,
+  mapRowToUserPreferences,
+  userPreferenceRowSchema,
+  type UpdateUserPreferencesInput,
+  type UserPreferences,
+} from "@/features/settings/schemas";
+import {
+  executeValidatedNullableQuery,
+  executeValidatedQuery,
+  type TypedBackendClient,
+} from "@/lib/data-client";
 
 /**
  * Fetches the authenticated user's preferences from `public.user_preference`, falling back to
@@ -10,9 +20,17 @@ export async function getUserPreferences(
   client: TypedBackendClient,
   userId: string,
 ): Promise<UserPreferences> {
-  void client;
-  void userId;
-  throw new NotImplementedError("getUserPreferences");
+  const row = await executeValidatedNullableQuery(
+    client.from("user_preference").select("*").eq("user_id", userId).maybeSingle(),
+    userPreferenceRowSchema,
+    "getUserPreferences",
+  );
+
+  if (row === null) {
+    return { ...DEFAULT_USER_PREFERENCES };
+  }
+
+  return mapRowToUserPreferences(row);
 }
 
 /**
@@ -23,8 +41,17 @@ export async function saveUserPreferences(
   userId: string,
   input: UpdateUserPreferencesInput,
 ): Promise<UserPreferences> {
-  void client;
-  void userId;
-  void input;
-  throw new NotImplementedError("saveUserPreferences");
+  const upsertRow = mapPreferencesToInsertRow(userId, input);
+
+  const persistedRow = await executeValidatedQuery(
+    client
+      .from("user_preference")
+      .upsert(upsertRow, { onConflict: "user_id" })
+      .select("*")
+      .single(),
+    userPreferenceRowSchema,
+    "saveUserPreferences",
+  );
+
+  return mapRowToUserPreferences(persistedRow);
 }

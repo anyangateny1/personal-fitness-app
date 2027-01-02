@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/layout/theme-provider";
-import { env } from "@/lib/env";
+import { env, getServerEnv } from "@/lib/env";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -37,6 +37,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const serverEnv = getServerEnv();
+
   return (
     <html lang="en" className={geistSans.variable} suppressHydrationWarning>
       <body className="antialiased">
@@ -46,7 +48,14 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AppShell>{children}</AppShell>
+          <AppShell
+            authConfig={{
+              backendUrl: serverEnv.AMPLIFY_BACKEND_URL,
+              publishableKey: serverEnv.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
+            }}
+          >
+            {children}
+          </AppShell>
         </ThemeProvider>
       </body>
     </html>
