@@ -1,0 +1,27 @@
+{
+  "name": "gym-tracker",
+  "env": {
+    "production": {},
+    "preview": {},
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify",
+  },
+  "backend": {
+    "auth": {
+      "appName": "gym-tracker",
+      "emailAndPassword": {
+        "enabled": true,
+        "disableSignUp": true,
+      },
+      "socialProviders": {
+        "google": {
+          "clientId": "${env:GOOGLE_CLIENT_ID}",
+          "clientSecret": "${env:GOOGLE_CLIENT_SECRET}",
+        },
+      },
+    },
+  },
+}
