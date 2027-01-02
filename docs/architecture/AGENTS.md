@@ -6,8 +6,9 @@ models, and ADRs in `docs/`.
 ## 1. Design Workflow (C4 + ERD + SQL Migrations)
 
 - **System Architecture (C4-PlantUML)**:
-  - Author Context, Container, Component, and Sequence diagrams in
-    `docs/architecture/diagrams/*.puml` and reference them from `docs/architecture/architecture.md`.
+  - Author static C4 diagrams (Context, Container, Component) in `docs/architecture/c4/*.puml` and
+    runtime sequence diagrams in `docs/architecture/sequences/*.puml`, referencing them from
+    `docs/architecture/architecture.md`.
   - Use PlantUML's standard library includes (`!include <C4/C4_Context>`,
     `!include <C4/C4_Container>`, `!include <C4/C4_Component>`, `!include <C4/C4_Sequence>`).
   - Follow these six C4 modelling principles on every diagram:

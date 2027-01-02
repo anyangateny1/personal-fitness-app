@@ -1,4 +1,4 @@
-@startuml seq-log-workout
+@startuml log-workout
 !include <C4/C4_Sequence>
 
 title Sequence - Log & Complete Workout

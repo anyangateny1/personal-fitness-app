@@ -115,7 +115,9 @@ docs/
   architecture/
     AGENTS.md            # Scoped C4, ERD, SQL migration, and architecture rules
     architecture.md      # System architecture and AWS Amplify Gen 3 plan
-    diagrams/            # C4-PlantUML (.puml) context, container, component, sequence diagrams
+    data-model.md        # Logical data model (Mermaid ERD) and domain invariants
+    c4/                  # Static C4-PlantUML (.puml) context, container, and component diagrams
+    sequences/           # Runtime C4-PlantUML (.puml) use-case sequence diagrams
   decisions/             # Architecture Decision Records (ADRs)
 ```
 

@@ -140,8 +140,9 @@ Husky configures two local Git hooks automatically:
 
 ## 8. Architecture & Design Documentation
 
-- Update C4 PlantUML diagrams in `docs/architecture/diagrams/` and prose in
-  `docs/architecture/architecture.md` whenever system boundaries, containers, or major flows change.
+- Update C4 PlantUML diagrams in `docs/architecture/c4/` and `docs/architecture/sequences/` plus
+  prose in `docs/architecture/architecture.md` whenever system boundaries, containers, or major
+  flows change.
 - Model database schema changes in a logical Mermaid `erDiagram` (`docs/architecture/data-model.md`)
   alongside plain PostgreSQL 17 SQL migrations.
 - Record significant technology or architectural choices as numbered ADRs under `docs/decisions/`.

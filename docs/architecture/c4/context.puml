@@ -1,4 +1,4 @@
-@startuml c4-context
+@startuml context
 !include <C4/C4_Context>
 
 title System Context - Gym Tracker
