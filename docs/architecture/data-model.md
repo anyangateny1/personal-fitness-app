@@ -15,7 +15,18 @@ erDiagram
     user_preference {
         text user_id PK
         text weight_unit
+        text distance_unit
+        text effort_scale
         int default_rest_seconds
+        numeric barbell_weight_kg
+    }
+
+    bodyweight_log {
+        uuid id PK
+        text user_id FK
+        date logged_date
+        numeric weight_kg
+        text notes
     }
 
     muscle_group {
@@ -28,8 +39,10 @@ erDiagram
         uuid id PK
         text user_id FK
         text name
+        text exercise_type
         text equipment
         text load_type
+        text setup_notes
         bool is_archived
     }
 
@@ -63,6 +76,9 @@ erDiagram
         int current_stage
         numeric current_load_kg
         numeric increment_kg
+        int consecutive_failures
+        int deload_after_failures
+        numeric deload_percent
     }
 
     program_day_exercise {
@@ -71,8 +87,10 @@ erDiagram
         uuid exercise_id FK
         uuid progression_id FK
         int sort_order
+        int superset_group
         int target_sets
         int target_reps
+        int target_reps_max
         bool is_amrap
         int rest_seconds
     }
@@ -82,7 +100,8 @@ erDiagram
         text user_id FK
         uuid program_day_id FK
         text title
-        timestamptz started_at
+        date performed_on
+        bool is_completed
         timestamptz completed_at
         text notes
     }
@@ -93,6 +112,7 @@ erDiagram
         uuid exercise_id FK
         uuid progression_id FK
         int sort_order
+        int superset_group
         text notes
     }
 
@@ -106,6 +126,17 @@ erDiagram
         numeric rpe
         bool is_completed
         timestamptz completed_at
+    }
+
+    workout_cardio_log {
+        uuid workout_exercise_id PK,FK
+        int duration_seconds
+        numeric incline_percent
+        numeric resistance_level
+        numeric distance_km
+        int calories
+        int avg_heart_rate
+        bool is_completed
     }
 
     exercise ||--o{ exercise_muscle_group : "targets"
@@ -122,70 +153,93 @@ erDiagram
     workout_session ||--o{ workout_exercise : "includes"
     exercise ||--o{ workout_exercise : "performed as"
     program_progression |o--o{ workout_exercise : "advances"
-    workout_exercise ||--o{ workout_set : "records"
+    workout_exercise ||--o{ workout_set : "records strength"
+    workout_exercise ||--o| workout_cardio_log : "records cardio"
 ```
 
 ## 2. Key Design Decisions & Trade-Offs
 
 ### Separate `program_progression` Track
 
-Progression state (`current_load_kg`, `current_stage`, `increment_kg`) lives in
-`program_progression` rather than directly on `program_day_exercise` or `(program, exercise)`:
+Progression state (`current_load_kg`, `current_stage`, `increment_kg`, `consecutive_failures`,
+`deload_after_failures`, `deload_percent`) lives in `program_progression` rather than directly on
+`program_day_exercise` or `(program, exercise)`:
 
+- **Custom routines (Double Progression & Linear)**: Supports rep-range Double Progression
+  (`target_reps` to `target_reps_max`) and fixed-rep Linear progression with configurable increments
+  and deloads per routine exercise.
 - **StrongLifts 5x5**: Squat appears on both Day A and Day B and shares **one** progression row
   (`(program_id, exercise_id, tier = null)`), so advancing Squat on Day A immediately updates Day
   B's target load.
 - **GZCLP**: Bench Press appears as T1 on Day B1 (heavy 5×3+) and T2 on Day A2 (volume 3×10), using
   **two separate** progression rows (`tier = 'T1'` vs. `tier = 'T2'`) that progress independently.
-- **Accessory / freestyle slots**: Leave `progression_id` nullable when a slot does not follow
-  automated progression.
+- **Freestyle, cardio, & today-only swapped slots**: Leave `progression_id` nullable so freestyle
+  lifts, cardio entries, and today-only exercise swaps never mutate saved routine progression.
 
 ### Templates Decoupled from Historical Logs
 
-- `workout_session.title` stores a snapshot of the session name at start time, and
-  `workout_session.program_day_id` uses `ON DELETE SET NULL`. Editing or deleting a program template
-  never mutates historical workouts.
+- `workout_session.title` stores a snapshot of the session name, `performed_on` records the workout
+  date (without session stopwatch or duration tracking), and `workout_session.program_day_id` uses
+  `ON DELETE SET NULL`. Editing or deleting a routine never mutates historical workouts.
 - `exercise` uses soft archiving (`is_archived = true`) with `ON DELETE RESTRICT` from
-  `workout_exercise` so past sets always preserve their exercise identity and muscle-group mappings.
+  `workout_exercise` so past logs always preserve their exercise identity, setup notes, and
+  muscle-group mappings.
 
-### Canonical Units & Set Classification
+### Strength Sets vs. Cardio Entries
 
-- All stored weights (`load_kg`, `current_load_kg`, `increment_kg`) use **kilograms** (`numeric`).
-  Display unit conversion (`kg` ↔ `lb`) happens purely in the UI based on
-  `user_preference.weight_unit`.
-- `workout_set.set_type` distinguishes `warmup`, `working`, `amrap`, and `drop` sets so volume
-  analytics and estimated 1RM ignore warm-ups while GZCLP rules can inspect the AMRAP set.
+- `exercise.exercise_type` distinguishes `'strength'` from `'cardio'` so cardio modalities (e.g.
+  incline treadmill walking, Stairmaster) live in the same catalogue, can be mixed into any strength
+  workout or logged standalone, and surface "Last Time" history inline.
+- Keeping cardio fields (`duration_seconds`, `incline_percent`, `resistance_level`, `distance_km`,
+  `calories`, `avg_heart_rate`) in a dedicated `workout_cardio_log` child table keeps `workout_set`
+  strictly typed for strength sets without nullable cardio columns.
+
+### Canonical Units, Effort Scale & Set Classification
+
+- All stored weights (`load_kg`, `current_load_kg`, `increment_kg`, `barbell_weight_kg`,
+  `bodyweight_log.weight_kg`) use **kilograms** (`numeric`), and stored cardio distances
+  (`distance_km`) use **kilometres** (`numeric`). Display unit conversion (`kg` ↔ `lb`, `km` ↔ `mi`)
+  happens purely in the UI based on `user_preference`.
+- Perceived effort is stored canonically in `workout_set.rpe` (`1.0`–`10.0`) and displayed/entered
+  as either **RPE** or **RIR** (`RIR = 10 - RPE`) according to `user_preference.effort_scale`.
+- `workout_set.set_type` distinguishes `warmup`, `working`, `amrap`, `drop`, and `rest_pause` sets
+  so volume analytics and estimated 1RM ignore warm-ups while progression rules inspect working and
+  AMRAP sets.
+- `superset_group` on `program_day_exercise` and `workout_exercise` pairs alternating exercises
+  (e.g. `A1`/`A2`) cleanly in both templates and active sessions.
 
 ### No Premature Analytics Tables
 
-- Estimated 1RM, personal records (PRs), and weekly muscle-group training volume are derived on read
-  from `workout_set` + `exercise_muscle_group` (using `volume_weight`, e.g. `1.0` primary / `0.5`
-  secondary) via PostgreSQL queries and pure TypeScript domain functions.
+- Estimated 1RM, personal records (PRs), weekly muscle-group training volume, 7-day smoothed
+  bodyweight trends, and relative strength ratios (`× BW`) are derived on read from `workout_set`,
+  `exercise_muscle_group` (using `volume_weight`, e.g. `1.0` primary / `0.5` secondary), and
+  `bodyweight_log` via PostgreSQL queries and pure TypeScript domain functions.
 
 ## 3. Domain Invariants & Deletion Rules
 
-| Entity                  | Key Constraints & Invariants                                                                                             | Deletion Behaviour                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `user_preference`       | `weight_unit IN ('kg', 'lb')`, `default_rest_seconds >= 0`                                                               | `CASCADE` from `auth."user"`                                         |
-| `muscle_group`          | Unique `slug`; seeded via SQL migrations                                                                                 | Protected reference rows (`RESTRICT`)                                |
-| `exercise`              | Unique `(user_id, lower(name))`; `load_type IN ('weighted', 'bodyweight', 'assisted')`                                   | Soft-archive via `is_archived`; `RESTRICT` if referenced by workouts |
-| `exercise_muscle_group` | `role IN ('primary', 'secondary')`; `volume_weight > 0 AND volume_weight <= 1.0`                                         | `CASCADE` from `exercise`                                            |
-| `program`               | Unique `(user_id, lower(name))`; at most one `is_active = true` per user (partial unique index)                          | `CASCADE` to `program_day`, `program_day_exercise`, progressions     |
-| `program_day`           | Unique `(program_id, sort_order)`                                                                                        | `CASCADE` from `program`; `SET NULL` on `workout_session`            |
-| `program_progression`   | Unique `(program_id, exercise_id, coalesce(tier, ''))`; `current_load_kg >= 0`, `increment_kg >= 0`, `current_stage > 0` | `CASCADE` from `program`; `SET NULL` on `workout_exercise`           |
-| `program_day_exercise`  | Unique `(program_day_id, sort_order)`; `target_sets > 0`, `target_reps > 0`, `rest_seconds >= 0`                         | `CASCADE` from `program_day`                                         |
-| `workout_session`       | `completed_at IS NULL OR completed_at >= started_at`                                                                     | `CASCADE` to `workout_exercise` and `workout_set`                    |
-| `workout_exercise`      | Unique `(workout_session_id, sort_order)`                                                                                | `CASCADE` from `workout_session`                                     |
-| `workout_set`           | Unique `(workout_exercise_id, set_number)`; `reps >= 0`, `load_kg >= 0`, `rpe BETWEEN 1.0 AND 10.0`                      | `CASCADE` from `workout_exercise`                                    |
+| Entity                  | Key Constraints & Invariants                                                                                                                                                             | Deletion Behaviour                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `user_preference`       | `weight_unit IN ('kg', 'lb')`, `distance_unit IN ('km', 'mi')`, `effort_scale IN ('rpe', 'rir')`, `default_rest_seconds >= 0`, `barbell_weight_kg > 0`                                   | `CASCADE` from `auth."user"`                                         |
+| `bodyweight_log`        | Unique `(user_id, logged_date)`; `weight_kg > 0`                                                                                                                                         | `CASCADE` from `auth."user"`                                         |
+| `muscle_group`          | Unique `slug`; seeded via SQL migrations                                                                                                                                                 | Protected reference rows (`RESTRICT`)                                |
+| `exercise`              | Unique `(user_id, lower(name))`; `exercise_type IN ('strength', 'cardio')`; `load_type IN ('weighted', 'bodyweight', 'assisted')` when strength, `NULL` when cardio                      | Soft-archive via `is_archived`; `RESTRICT` if referenced by workouts |
+| `exercise_muscle_group` | `role IN ('primary', 'secondary')`; `volume_weight > 0 AND volume_weight <= 1.0`                                                                                                         | `CASCADE` from `exercise`                                            |
+| `program`               | Unique `(user_id, lower(name))`; at most one `is_active = true` per user (partial unique index)                                                                                          | `CASCADE` to `program_day`, `program_day_exercise`, progressions     |
+| `program_day`           | Unique `(program_id, sort_order)`                                                                                                                                                        | `CASCADE` from `program`; `SET NULL` on `workout_session`            |
+| `program_progression`   | Unique `(program_id, exercise_id, coalesce(tier, ''))`; `current_load_kg >= 0`, `increment_kg >= 0`, `current_stage > 0`, `consecutive_failures >= 0`, `deload_percent BETWEEN 0 AND 50` | `CASCADE` from `program`; `SET NULL` on `workout_exercise`           |
+| `program_day_exercise`  | Unique `(program_day_id, sort_order)`; nullable `target_sets > 0`, `target_reps > 0`, `target_reps_max >= target_reps`, `rest_seconds >= 0`                                              | `CASCADE` from `program_day`                                         |
+| `workout_session`       | `performed_on` not null; `is_completed = false` implies `completed_at IS NULL`                                                                                                           | `CASCADE` to `workout_exercise`, `workout_set`, `workout_cardio_log` |
+| `workout_exercise`      | Unique `(workout_session_id, sort_order)`                                                                                                                                                | `CASCADE` from `workout_session`                                     |
+| `workout_set`           | Unique `(workout_exercise_id, set_number)`; `set_type IN ('warmup', 'working', 'amrap', 'drop', 'rest_pause')`; `reps >= 0`, `load_kg >= 0`, `rpe BETWEEN 1.0 AND 10.0`                  | `CASCADE` from `workout_exercise`                                    |
+| `workout_cardio_log`    | `duration_seconds > 0`; `incline_percent BETWEEN 0 AND 100`; `resistance_level >= 0`; `distance_km >= 0`; `calories >= 0`; `avg_heart_rate BETWEEN 30 AND 250`                           | `CASCADE` from `workout_exercise`                                    |
 
 ## 4. Row-Level Security (RLS) Strategy
 
 - Enable `ROW LEVEL SECURITY` on **every** table in `public`.
 - `muscle_group`: `SELECT` allowed for authenticated users; writes blocked for application roles.
-- Root user-owned tables (`user_preference`, `exercise`, `program`, `workout_session`): enforce
-  `user_id = auth.uid()` on `SELECT`, `INSERT`, `UPDATE`, and `DELETE`.
+- Root user-owned tables (`user_preference`, `bodyweight_log`, `exercise`, `program`,
+  `workout_session`): enforce `user_id = auth.uid()` on `SELECT`, `INSERT`, `UPDATE`, and `DELETE`.
 - Child tables (`exercise_muscle_group`, `program_day`, `program_progression`,
-  `program_day_exercise`, `workout_exercise`, `workout_set`): either carry a denormalised `user_id`
-  defaulting to `auth.uid()` (fastest, index-friendly RLS without subqueries) or check parent
-  ownership via `EXISTS`. Carrying `user_id` on child tables as well is recommended in physical
-  migrations for simple, uniform RLS policies and fast query plans.
+  `program_day_exercise`, `workout_exercise`, `workout_set`, `workout_cardio_log`): carry a
+  denormalised `user_id` defaulting to `auth.uid()` for simple, uniform, index-friendly RLS policies
+  without parent-join subqueries.

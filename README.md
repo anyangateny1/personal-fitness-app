@@ -37,6 +37,8 @@ For prerequisites, environment setup, available npm scripts, and testing workflo
   commit rules, coding standards, and security requirements
 - [CONTRIBUTING.md](./CONTRIBUTING.md) — Prerequisites, local development setup, available scripts,
   testing, and Git hooks
+- [Implementation Plan](./docs/implementation-plan.md) — Vertical-slice milestone roadmap, locked
+  product decisions, and TDD delivery cadence
 - [Architecture](./docs/architecture/architecture.md) — C4 diagrams (`.puml`), frontend layout,
   planned AWS Amplify Gen 3 architecture, auth, and database portability
 - [ADR 001: Technology Stack](./docs/decisions/001-technology-stack.md) — Technology decisions and
